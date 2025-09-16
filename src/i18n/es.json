@@ -1,0 +1,6 @@
+{
+  "passwordReset.subject": "Restablece tu contraseña",
+  "passwordReset.title": "Recuperación de contraseña",
+  "passwordReset.instruction": "Haz clic en el siguiente enlace para restablecer tu contraseña:",
+  "passwordReset.expireNotice": "Este enlace expirará en 1 hora."
+}

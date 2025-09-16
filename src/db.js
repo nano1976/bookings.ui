@@ -1,33 +1,38 @@
 const mysql = require("mysql2/promise");
-const dbConfig = require("./config");
 
-// Función para obtener una conexión a la base de datos
-async function getConnection() {
-  try {
-    const connection = await mysql.createConnection(dbConfig);
-    return connection;
-  } catch (error) {
-    throw new Error("Error al conectar a la base de datos: " + error.message);
-  }
+const pool = mysql.createPool({
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  port: process.env.DB_PORT,
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0,
+});
+
+async function executeQuery(query, params, connection = null) {
+  const executor = connection || pool;
+  const [results] = await executor.execute(query, params);
+  return results;
 }
 
-// Función para ejecutar consultas
-async function executeQuery(query, params) {
-  let connection;
+async function withTransaction(callback) {
+  const connection = await pool.getConnection();
   try {
-    connection = await getConnection();
-    const [results] = await connection.execute(query, params);
-    return results;
+    await connection.beginTransaction();
+    const result = await callback(connection);
+    await connection.commit();
+    return result;
   } catch (error) {
-    throw new Error("Error al ejecutar consulta: " + error.message);
+    await connection.rollback();
+    throw error;
   } finally {
-    if (connection) {
-      await connection.end();
-    }
+    connection.release();
   }
 }
 
 module.exports = {
-  getConnection,
   executeQuery,
+  withTransaction,
 };
